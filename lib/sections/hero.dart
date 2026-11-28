@@ -9,7 +9,7 @@ import '../core/data.dart';
 import '../core/hero_ready.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
-import 'shades_portrait.dart';
+import 'portrait.dart';
 
 /// Poster-style hero: a giant name behind the cut-out portrait, copy on one
 /// side, highlights on the other. Layers drift with the cursor.
@@ -355,14 +355,6 @@ class _HeroSectionState extends State<HeroSection>
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        _FadeIn(
-          delay: const Duration(milliseconds: 2200),
-          child: Text(
-            'TAP THE SHADES',
-            style: AppText.mono(10.5, color: AppColors.textFaint, spacing: 0.2),
-          ),
-        ),
       ],
     );
   }
@@ -459,15 +451,6 @@ class _HeroSectionState extends State<HeroSection>
                   ),
                   const SizedBox(height: 14),
                   _intro(context),
-                  const SizedBox(height: 18),
-                  Text(
-                    'TAP THE SHADES',
-                    style: AppText.mono(
-                      10.5,
-                      color: AppColors.textFaint,
-                      spacing: 0.2,
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -500,10 +483,7 @@ class _HeroSectionState extends State<HeroSection>
     ),
   );
 
-  Widget _portrait(double size) => AnimatedBuilder(
-    animation: _frame,
-    builder: (context, _) => ShadesPortrait(size: size, pointer: _norm),
-  );
+  Widget _portrait(double size) => Portrait(size: size);
 
   Widget _bob(double phase, Widget child) => AnimatedBuilder(
     animation: _frame,
