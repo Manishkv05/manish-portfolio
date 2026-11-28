@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/data.dart';
+import '../core/hero_ready.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import 'shades_portrait.dart';
@@ -48,9 +49,28 @@ class _HeroSectionState extends State<HeroSection>
     })..start();
   }
 
+  bool _warmingUp = false;
+
+  /// Waits for the portrait to load and the entrance animations to play (the
+  /// small logos load meanwhile), then lets the loading screen fade out.
+  Future<void> _warmUp() async {
+    final entrance = Future<void>.delayed(const Duration(milliseconds: 2700));
+    await Future.wait([
+      precacheImage(const AssetImage('assets/images/hero.png'), context),
+      entrance,
+    ]);
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => notifyHeroReady());
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_warmingUp) {
+      _warmingUp = true;
+      _warmUp();
+    }
     final p = Scrollable.maybeOf(context)?.position;
     if (p != _pos) {
       _pos?.removeListener(_onScroll);
@@ -273,7 +293,15 @@ class _HeroSectionState extends State<HeroSection>
         const SizedBox(height: 14),
         _FadeIn(
           delay: const Duration(milliseconds: 1200),
-          child: Text(Profile.lede, style: AppText.body(15.5)),
+          child: Text(
+            Profile.lede,
+            style: AppText.display(
+              Responsive.pick(context, mobile: 24.0, desktop: 28.0),
+              weight: 600,
+              height: 1.18,
+              spacing: -0.02,
+            ),
+          ),
         ),
         const SizedBox(height: 24),
         _buttons(),

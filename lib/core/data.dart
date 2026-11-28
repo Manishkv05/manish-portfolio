@@ -7,12 +7,10 @@ class Profile {
   static const title = 'Mobile Application Developer';
   static const location = 'Mangalore, India';
   static const email = 'manishbangera18@gmail.com';
-  static const phone = '+91-8861919319';
   static const linkedin = 'https://www.linkedin.com/in/manish-kv';
   static const linkedinLabel = 'linkedin.com/in/manish-kv';
   static const github = 'https://github.com/Manishkv05';
   static const githubLabel = 'github.com/Manishkv05';
-  static const sourceCode = 'https://github.com/Manishkv05/manish-portfolio';
   static const resumePath = 'resume.pdf';
 
   static const roles = <String>[
@@ -22,9 +20,7 @@ class Profile {
     'Production Problem Solver',
   ];
 
-  static const lede =
-      'I design, build and support cross-platform Android & iOS apps with Flutter — '
-      'apps that keep working when the network doesn\'t.';
+  static const lede = 'I help Founders & Tech Teams Build Mobile Apps';
 
   static const summary =
       'Mobile Application Developer with 3 years of experience designing, developing and '
@@ -35,7 +31,7 @@ class Profile {
   /// Scroll-reveal statement on the About section.
   static const statement =
       'I build Flutter apps that survive real life — patchy networks, data conflicts '
-      'and late-night production bugs — and ship them cleanly to Android and iOS.';
+      'and late-night production bugs — and ship them cleanly to the Play Store and App Store.';
 
   static const marquee = <String>[
     'Flutter',

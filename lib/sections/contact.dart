@@ -17,7 +17,7 @@ class ContactSection extends StatelessWidget {
       tablet: 56.0,
       desktop: 80.0,
     );
-    final desktop = Responsive.width(context) >= 900;
+    final desktop = Responsive.width(context) >= 1200;
 
     final cards = [
       _ContactCard(
@@ -27,14 +27,6 @@ class ContactSection extends StatelessWidget {
         color: AppColors.teal,
         onOpen: () => openUrl('mailto:${Profile.email}'),
         onCopy: () => copyWithToast(context, Profile.email, 'Email'),
-      ),
-      _ContactCard(
-        icon: Icons.call_rounded,
-        label: 'Phone',
-        value: Profile.phone,
-        color: AppColors.amber,
-        onOpen: () => openUrl('tel:${Profile.phone.replaceAll('-', '')}'),
-        onCopy: () => copyWithToast(context, Profile.phone, 'Phone number'),
       ),
       _ContactCard(
         icon: Icons.link_rounded,
@@ -130,7 +122,9 @@ class ContactSection extends StatelessWidget {
           LayoutBuilder(
             builder: (context, box) {
               const gap = 18.0;
-              final width = desktop ? (box.maxWidth - gap) / 2 : box.maxWidth;
+              final width = desktop
+                  ? (box.maxWidth - gap * 2) / 3
+                  : box.maxWidth;
               return Wrap(
                 spacing: gap,
                 runSpacing: desktop ? gap : 14,
@@ -333,16 +327,6 @@ class _Footer extends StatelessWidget {
         Text(' Flutter', style: AppText.mono(11.5, color: AppColors.textDim)),
       ],
     );
-    final source = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => openUrl(Profile.sourceCode),
-        child: Text(
-          'View source on GitHub ↗',
-          style: AppText.mono(11.5, color: AppColors.teal),
-        ),
-      ),
-    );
     return Container(
       padding: const EdgeInsets.only(top: 28),
       decoration: const BoxDecoration(
@@ -351,17 +335,11 @@ class _Footer extends StatelessWidget {
       child: narrow
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                left,
-                const SizedBox(height: 12),
-                source,
-                const SizedBox(height: 12),
-                right,
-              ],
+              children: [left, const SizedBox(height: 12), right],
             )
           : Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [left, source, right],
+              children: [left, right],
             ),
     );
   }
