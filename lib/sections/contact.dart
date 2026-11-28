@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/data.dart';
@@ -42,6 +43,15 @@ class ContactSection extends StatelessWidget {
         color: AppColors.blue,
         onOpen: () => openUrl(Profile.linkedin),
         onCopy: () => copyWithToast(context, Profile.linkedin, 'LinkedIn link'),
+      ),
+      _ContactCard(
+        icon: Icons.code_rounded,
+        svg: 'assets/icons/github.svg',
+        label: 'GitHub',
+        value: Profile.githubLabel,
+        color: AppColors.violet,
+        onOpen: () => openUrl(Profile.github),
+        onCopy: () => copyWithToast(context, Profile.github, 'GitHub link'),
       ),
     ];
 
@@ -117,35 +127,26 @@ class ContactSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 64),
-          if (desktop)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          LayoutBuilder(
+            builder: (context, box) {
+              const gap = 18.0;
+              final width = desktop ? (box.maxWidth - gap) / 2 : box.maxWidth;
+              return Wrap(
+                spacing: gap,
+                runSpacing: desktop ? gap : 14,
                 children: [
-                  for (var i = 0; i < cards.length; i++) ...[
-                    Expanded(
+                  for (var i = 0; i < cards.length; i++)
+                    SizedBox(
+                      width: width,
                       child: Reveal(
                         delay: Duration(milliseconds: 100 * i),
                         child: cards[i],
                       ),
                     ),
-                    if (i != cards.length - 1) const SizedBox(width: 18),
-                  ],
                 ],
-              ),
-            )
-          else
-            Column(
-              children: [
-                for (var i = 0; i < cards.length; i++) ...[
-                  Reveal(
-                    delay: Duration(milliseconds: 100 * i),
-                    child: cards[i],
-                  ),
-                  if (i != cards.length - 1) const SizedBox(height: 14),
-                ],
-              ],
-            ),
+              );
+            },
+          ),
           const SizedBox(height: 90),
           const _Footer(),
         ],
@@ -183,6 +184,9 @@ class _Pitch extends StatelessWidget {
 
 class _ContactCard extends StatelessWidget {
   final IconData icon;
+
+  /// Brand logo shown instead of [icon].
+  final String? svg;
   final String label;
   final String value;
   final Color color;
@@ -190,6 +194,7 @@ class _ContactCard extends StatelessWidget {
   final VoidCallback onCopy;
   const _ContactCard({
     required this.icon,
+    this.svg,
     required this.label,
     required this.value,
     required this.color,
@@ -215,7 +220,16 @@ class _ContactCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   color: color.withValues(alpha: 0.13),
                 ),
-                child: Icon(icon, color: color, size: 22),
+                child: svg == null
+                    ? Icon(icon, color: color, size: 22)
+                    : Center(
+                        child: SvgPicture.asset(
+                          svg!,
+                          width: 22,
+                          height: 22,
+                          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                        ),
+                      ),
               ),
               const Spacer(),
               _CopyBtn(onTap: onCopy, color: color),
@@ -319,6 +333,16 @@ class _Footer extends StatelessWidget {
         Text(' Flutter', style: AppText.mono(11.5, color: AppColors.textDim)),
       ],
     );
+    final source = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => openUrl(Profile.sourceCode),
+        child: Text(
+          'View source on GitHub ↗',
+          style: AppText.mono(11.5, color: AppColors.teal),
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.only(top: 28),
       decoration: const BoxDecoration(
@@ -327,11 +351,17 @@ class _Footer extends StatelessWidget {
       child: narrow
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [left, const SizedBox(height: 12), right],
+              children: [
+                left,
+                const SizedBox(height: 12),
+                source,
+                const SizedBox(height: 12),
+                right,
+              ],
             )
           : Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [left, right],
+              children: [left, source, right],
             ),
     );
   }

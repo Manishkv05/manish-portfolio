@@ -298,6 +298,7 @@ class _HeroSectionState extends State<HeroSection>
           kind: BtnKind.ghost,
           onTap: () => openUrl(Profile.resumePath),
         ),
+        const _GithubButton(),
       ],
     ),
   );
@@ -1028,6 +1029,58 @@ class _LogoBubble extends StatelessWidget {
               width: d * 0.48,
               height: d * 0.48,
               colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round GitHub logo button, sized to match the pill buttons.
+class _GithubButton extends StatefulWidget {
+  const _GithubButton();
+
+  @override
+  State<_GithubButton> createState() => _GithubButtonState();
+}
+
+class _GithubButtonState extends State<_GithubButton> {
+  bool _h = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'GitHub profile',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _h = true),
+        onExit: (_) => setState(() => _h = false),
+        child: GestureDetector(
+          onTap: () => openUrl(Profile.github),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            transform: Matrix4.translationValues(0, _h ? -3 : 0, 0),
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: _h ? 0.08 : 0.03),
+              border: Border.all(
+                color: _h ? AppColors.lineStrong : AppColors.line,
+              ),
+            ),
+            child: SvgPicture.asset(
+              'assets/icons/github.svg',
+              width: 22,
+              height: 22,
+              colorFilter: const ColorFilter.mode(
+                AppColors.text,
+                BlendMode.srcIn,
+              ),
             ),
           ),
         ),

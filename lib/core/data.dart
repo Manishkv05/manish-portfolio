@@ -10,6 +10,9 @@ class Profile {
   static const phone = '+91-8861919319';
   static const linkedin = 'https://www.linkedin.com/in/manish-kv';
   static const linkedinLabel = 'linkedin.com/in/manish-kv';
+  static const github = 'https://github.com/Manishkv05';
+  static const githubLabel = 'github.com/Manishkv05';
+  static const sourceCode = 'https://github.com/Manishkv05/manish-portfolio';
   static const resumePath = 'resume.pdf';
 
   static const roles = <String>[
@@ -215,7 +218,16 @@ const projects = <Project>[
     description:
         'A workplace-training app on Android & iOS, powered by Moodle APIs and SSO — courses, quizzes, certificates and '
         'upcoming sessions, stitching eleven learning module types into one smooth experience.',
-    tags: ['Flutter', 'Moodle APIs', 'SSO', 'WebView', 'Push notifications', 'PDF', 'SCORM', 'H5P'],
+    tags: [
+      'Flutter',
+      'Moodle APIs',
+      'SSO',
+      'WebView',
+      'Push notifications',
+      'PDF',
+      'SCORM',
+      'H5P',
+    ],
     highlights: [
       'Moodle + SSO integration',
       'Downloads, PDF viewing, retry flows',
