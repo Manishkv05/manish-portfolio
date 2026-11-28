@@ -208,6 +208,7 @@ class _HeroSectionState extends State<HeroSection>
                   'Flutter',
                   Icons.flutter_dash_rounded,
                   AppColors.blue,
+                  leading: FlutterLogo(size: 18),
                 ),
               ),
             ),
@@ -372,6 +373,19 @@ class _HeroSectionState extends State<HeroSection>
                   child: _FadeIn(
                     delay: const Duration(milliseconds: 350),
                     child: _portrait(ph * 0.94),
+                  ),
+                ),
+                Positioned(
+                  right: g,
+                  top: ph * 0.62,
+                  child: _bob(
+                    0,
+                    const _FloatChip(
+                      'Flutter',
+                      Icons.flutter_dash_rounded,
+                      AppColors.blue,
+                      leading: FlutterLogo(size: 18),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -924,7 +938,10 @@ class _FloatChip extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color color;
-  const _FloatChip(this.label, this.icon, this.color);
+
+  /// Replaces [icon] when given, e.g. a brand logo.
+  final Widget? leading;
+  const _FloatChip(this.label, this.icon, this.color, {this.leading});
 
   @override
   Widget build(BuildContext context) {
@@ -953,7 +970,7 @@ class _FloatChip extends StatelessWidget {
               shape: BoxShape.circle,
               color: color.withValues(alpha: 0.18),
             ),
-            child: Icon(icon, size: 16, color: color),
+            child: Center(child: leading ?? Icon(icon, size: 16, color: color)),
           ),
           const SizedBox(width: 10),
           Text(
