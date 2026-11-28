@@ -188,7 +188,9 @@ const projects = <Project>[
       'Local DB',
       'Data sync',
       'Conflict resolution',
-      'Push',
+      'Push notifications',
+      'In-app ratings',
+      'In-app updates',
       'Android',
       'iOS',
       'iPad',
@@ -213,7 +215,7 @@ const projects = <Project>[
     description:
         'A workplace-training app on Android & iOS, powered by Moodle APIs and SSO — courses, quizzes, certificates and '
         'upcoming sessions, stitching eleven learning module types into one smooth experience.',
-    tags: ['Flutter', 'Moodle APIs', 'SSO', 'WebView', 'PDF', 'SCORM', 'H5P'],
+    tags: ['Flutter', 'Moodle APIs', 'SSO', 'WebView', 'Push notifications', 'PDF', 'SCORM', 'H5P'],
     highlights: [
       'Moodle + SSO integration',
       'Downloads, PDF viewing, retry flows',

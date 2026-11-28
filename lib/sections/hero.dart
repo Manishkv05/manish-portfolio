@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/data.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import 'shades_portrait.dart';
 
+/// Poster-style hero: a giant name behind the cut-out portrait, copy on one
+/// side, highlights on the other. Layers drift with the cursor.
 class HeroSection extends StatefulWidget {
   final VoidCallback onWork;
   final VoidCallback onContact;
@@ -34,10 +38,10 @@ class _HeroSectionState extends State<HeroSection>
     _ticker = createTicker((d) {
       _t = d.inMicroseconds / 1e6;
       _ptr = Offset.lerp(_ptr, _ptrTarget, 0.08)!;
-      if (_size.width > 0) {
+      if (_size.width > 0 && _ptr != Offset.zero) {
         _norm = Offset(
-          (_ptr.dx / _size.width) * 2 - 1,
-          (_ptr.dy / _size.height) * 2 - 1,
+          ((_ptr.dx / _size.width) * 2 - 1).clamp(-1.0, 1.0),
+          ((_ptr.dy / _size.height) * 2 - 1).clamp(-1.0, 1.0),
         );
       }
       _frame.value++;
@@ -74,174 +78,497 @@ class _HeroSectionState extends State<HeroSection>
     super.dispose();
   }
 
+  /// Moves [child] with the cursor; positive [depth] follows it.
+  Widget _parallax(double depth, Widget child) => AnimatedBuilder(
+    animation: _frame,
+    builder: (context, c) => Transform.translate(
+      offset: Offset(_norm.dx * depth, _norm.dy * depth * 0.5),
+      child: c,
+    ),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.sizeOf(context);
-    final desktop = Responsive.isDesktop(context);
-    final g = Responsive.gutter(context);
-    final minH = math.max(mq.height, desktop ? 760.0 : 0.0);
-
     return MouseRegion(
-      onHover: (e) {
-        _ptrTarget = e.localPosition;
-      },
+      onHover: (e) => _ptrTarget = e.localPosition,
       child: LayoutBuilder(
         builder: (context, c) {
-          return ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minH),
-            child: Stack(
-              children: [
-                // Cursor spotlight
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: AnimatedBuilder(
-                        animation: _frame,
-                        builder: (context, _) =>
-                            CustomPaint(painter: _SpotlightPainter(_ptr)),
-                      ),
+          final vh = MediaQuery.sizeOf(context).height;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _frame,
+                      builder: (context, _) =>
+                          CustomPaint(painter: _SpotlightPainter(_ptr)),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(g, desktop ? 130 : 112, g, 64),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: kMaxContent),
-                      child: Builder(
-                        builder: (context) {
-                          _size = Size(c.maxWidth, minH);
-                          return desktop
-                              ? _desktop(context)
-                              : _stacked(context);
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 22,
-                  child: _ScrollCue(),
-                ),
-              ],
-            ),
+              ),
+              if (c.maxWidth >= 1100)
+                _poster(context, c.maxWidth, math.max(vh, 760))
+              else
+                _stacked(context, c.maxWidth),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _desktop(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(flex: 6, child: _copy(context)),
-        const SizedBox(width: 40),
-        Expanded(flex: 5, child: Center(child: _portrait(context))),
-      ],
-    );
-  }
+  // ───────────────────────── desktop poster ─────────────────────────
 
-  Widget _stacked(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _copy(context),
-        const SizedBox(height: 56),
-        Center(child: _portrait(context)),
-      ],
-    );
-  }
+  Widget _poster(BuildContext context, double w, double h) {
+    _size = Size(w, h);
+    final g = Responsive.gutter(context);
+    final inner = math.min(w, kMaxContent + g * 2);
+    final edge = (w - inner) / 2 + g;
+    // Keep ~270px free on both sides for the copy columns.
+    final ph = math.min(h * 0.84, inner - 2 * (g + 250));
+    final side = (w - ph) / 2 - edge + ph * 0.04;
+    final colW = side.clamp(240.0, 350.0);
 
-  Widget _portrait(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final width = Responsive.pick(
-      context,
-      mobile: math.min(w - 80, 340.0),
-      tablet: 400.0,
-      desktop: 470.0,
-    );
-    return HeroPortrait(
-      width: width,
-      frame: _frame,
-      pointer: () => _norm,
-      time: () => _t,
-    );
-  }
-
-  Widget _copy(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final nameSize = Responsive.pick(
-      context,
-      mobile: math.min((w - 44) / 3.6, 88.0),
-      tablet: 128.0,
-      desktop: 156.0,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _StatusChip(),
-        SizedBox(height: nameSize * 0.28),
-        LetterReveal(
-          text: Profile.firstName,
-          style: AppText.display(
-            nameSize,
-            weight: 700,
-            height: 0.92,
-            spacing: -0.045,
+    return SizedBox(
+      width: w,
+      height: h,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          // giant name, behind the head
+          Positioned(
+            left: edge,
+            right: edge,
+            top: 142,
+            child: _parallax(-22, _giantName(math.min(w * 0.215, h * 0.30))),
           ),
-          delay: const Duration(milliseconds: 250),
-        ),
-        LetterReveal(
-          text: 'K V',
-          style: AppText.serif(nameSize * 1.04, height: 0.95),
-          gradient: AppColors.gradient,
-          delay: const Duration(milliseconds: 650),
-        ),
-        SizedBox(height: nameSize * 0.2),
-        const _RoleTicker(),
-        const SizedBox(height: 24),
-        _FadeIn(
-          delay: const Duration(milliseconds: 1300),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Text(
-              Profile.lede,
-              style: AppText.body(
-                Responsive.pick(context, mobile: 16.5, desktop: 19.0),
+          // halo
+          Positioned(
+            left: (w - ph) / 2,
+            bottom: ph * 0.04,
+            width: ph,
+            height: ph,
+            child: IgnorePointer(
+              child: _parallax(-8, _Halo(frame: _frame, time: () => _t)),
+            ),
+          ),
+          // portrait
+          Positioned(
+            left: (w - ph) / 2,
+            bottom: 0,
+            width: ph,
+            height: ph,
+            child: _FadeIn(
+              delay: const Duration(milliseconds: 350),
+              child: _parallax(10, _portrait(ph)),
+            ),
+          ),
+          // floating platform logos
+          Positioned(
+            right: w / 2 + ph * 0.27,
+            bottom: ph * 0.61,
+            child: _parallax(
+              34,
+              _bob(
+                1.2,
+                const _LogoBubble(
+                  'assets/icons/apple.svg',
+                  'iOS',
+                  AppColors.text,
+                ),
               ),
             ),
           ),
+          Positioned(
+            left: w / 2 + ph * 0.26,
+            bottom: ph * 0.70,
+            child: _parallax(
+              38,
+              _bob(
+                3.6,
+                const _LogoBubble(
+                  'assets/icons/android.svg',
+                  'Android',
+                  Color(0xFF3DDC84),
+                ),
+              ),
+            ),
+          ),
+          // floating chips
+          Positioned(
+            left: w / 2 + ph * 0.24,
+            bottom: ph * 0.54,
+            child: _parallax(
+              26,
+              _bob(
+                0,
+                const _FloatChip(
+                  'Flutter',
+                  Icons.flutter_dash_rounded,
+                  AppColors.blue,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: w / 2 + ph * 0.25,
+            bottom: ph * 0.42,
+            child: _parallax(
+              30,
+              _bob(
+                2.4,
+                const _FloatChip(
+                  'Offline-first',
+                  Icons.cloud_off_rounded,
+                  AppColors.teal,
+                ),
+              ),
+            ),
+          ),
+          // top strip
+          Positioned(left: edge, top: 112, child: const _StatusChip()),
+          Positioned(
+            right: edge,
+            top: 122,
+            child: _FadeIn(
+              delay: const Duration(milliseconds: 300),
+              child: Text(
+                Profile.title.toUpperCase(),
+                style: AppText.mono(
+                  11.5,
+                  color: AppColors.textDim,
+                  spacing: 0.2,
+                ),
+              ),
+            ),
+          ),
+          // left column: intro + actions
+          Positioned(
+            left: edge,
+            bottom: 48,
+            width: colW,
+            child: _intro(context),
+          ),
+          // right column: signature + highlights
+          Positioned(
+            right: edge,
+            bottom: 48,
+            width: colW,
+            child: _highlights(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _intro(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _RoleTicker(),
+        const SizedBox(height: 14),
+        _FadeIn(
+          delay: const Duration(milliseconds: 1200),
+          child: Text(Profile.lede, style: AppText.body(15.5)),
         ),
-        const SizedBox(height: 36),
+        const SizedBox(height: 24),
+        _buttons(),
+      ],
+    );
+  }
+
+  Widget _buttons() => _FadeIn(
+    delay: const Duration(milliseconds: 1400),
+    child: Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        AppButton(
+          label: 'See my work',
+          icon: Icons.south_rounded,
+          onTap: widget.onWork,
+        ),
+        AppButton(
+          label: 'Résumé',
+          icon: Icons.download_rounded,
+          kind: BtnKind.ghost,
+          onTap: () => openUrl(Profile.resumePath),
+        ),
+      ],
+    ),
+  );
+
+  Widget _highlights(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LetterReveal(
+          text: 'K V',
+          style: AppText.serif(104),
+          gradient: AppColors.gradient,
+          delay: const Duration(milliseconds: 900),
+          alignment: Alignment.centerRight,
+        ),
+        const SizedBox(height: 18),
         _FadeIn(
           delay: const Duration(milliseconds: 1500),
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 14,
-            children: [
-              AppButton(
-                label: 'See my work',
-                icon: Icons.south_rounded,
-                onTap: widget.onWork,
-              ),
-              AppButton(
-                label: 'Résumé',
-                icon: Icons.download_rounded,
-                kind: BtnKind.ghost,
-                onTap: () => openUrl(Profile.resumePath),
-              ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: const [
+              _Highlight('3+', 'years with Flutter'),
+              _Highlight('2', 'apps live on Google Play'),
+              _Highlight('3', 'verified certificates'),
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        _FadeIn(
+          delay: const Duration(milliseconds: 2200),
+          child: Text(
+            'TAP THE SHADES',
+            style: AppText.mono(10.5, color: AppColors.textFaint, spacing: 0.2),
+          ),
+        ),
       ],
+    );
+  }
+
+  // ───────────────────────── tablet & phone ─────────────────────────
+
+  Widget _stacked(BuildContext context, double w) {
+    final g = Responsive.gutter(context);
+    final ph = math.min(w, 620.0);
+    _size = Size(w, ph + 560);
+    return Padding(
+      padding: const EdgeInsets.only(top: 108, bottom: 56),
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: g),
+            child: const Align(
+              alignment: Alignment.centerLeft,
+              child: _StatusChip(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: w,
+            height: ph * 1.02,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned(
+                  left: g,
+                  right: g,
+                  top: ph * 0.02,
+                  child: _giantName(ph * 0.34),
+                ),
+                SizedBox.square(
+                  dimension: ph * 0.94,
+                  child: _FadeIn(
+                    delay: const Duration(milliseconds: 350),
+                    child: _portrait(ph * 0.94),
+                  ),
+                ),
+                Positioned(
+                  left: g,
+                  top: ph * 0.46,
+                  child: _bob(
+                    1.2,
+                    const _LogoBubble(
+                      'assets/icons/apple.svg',
+                      'iOS',
+                      AppColors.text,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: g,
+                  top: ph * 0.36,
+                  child: _bob(
+                    3.6,
+                    const _LogoBubble(
+                      'assets/icons/android.svg',
+                      'Android',
+                      Color(0xFF3DDC84),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: g),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LetterReveal(
+                    text: 'K V',
+                    style: AppText.serif(72),
+                    gradient: AppColors.gradient,
+                    delay: const Duration(milliseconds: 900),
+                  ),
+                  const SizedBox(height: 14),
+                  _intro(context),
+                  const SizedBox(height: 18),
+                  Text(
+                    'TAP THE SHADES',
+                    style: AppText.mono(
+                      10.5,
+                      color: AppColors.textFaint,
+                      spacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ───────────────────────── shared pieces ─────────────────────────
+
+  Widget _giantName(double fontSize) => SizedBox(
+    width: double.infinity,
+    child: LetterReveal(
+      text: Profile.firstName.toUpperCase(),
+      style: AppText.display(
+        fontSize,
+        weight: 700,
+        height: 0.9,
+        spacing: -0.045,
+      ),
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFF2F5FA), Color(0xFF8FE9DA), Color(0x332EE6C5)],
+        stops: [0.15, 0.6, 1],
+      ),
+      delay: const Duration(milliseconds: 150),
+      alignment: Alignment.center,
+    ),
+  );
+
+  Widget _portrait(double size) => AnimatedBuilder(
+    animation: _frame,
+    builder: (context, _) => ShadesPortrait(size: size, pointer: _norm),
+  );
+
+  Widget _bob(double phase, Widget child) => AnimatedBuilder(
+    animation: _frame,
+    builder: (context, c) => Transform.translate(
+      offset: Offset(0, math.sin(_t * 1.3 + phase) * 7),
+      child: c,
+    ),
+    child: child,
+  );
+}
+
+class _Highlight extends StatelessWidget {
+  final String value;
+  final String label;
+  const _Highlight(this.value, this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              textAlign: TextAlign.end,
+              style: AppText.body(14.5),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            value,
+            style: AppText.display(26, color: AppColors.teal, height: 1.1),
+          ),
+        ],
+      ),
     );
   }
 }
 
-// ───────────────────────── pieces ─────────────────────────
+/// Soft glow + two slowly turning rings behind the head.
+class _Halo extends StatelessWidget {
+  final Listenable frame;
+  final double Function() time;
+  const _Halo({required this.frame, required this.time});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: frame,
+      builder: (context, _) => CustomPaint(painter: _HaloPainter(time())),
+    );
+  }
+}
+
+class _HaloPainter extends CustomPainter {
+  final double t;
+  _HaloPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height * 0.42);
+    final r = size.width * 0.44;
+    canvas.drawCircle(
+      c,
+      r * 1.35,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            AppColors.teal.withValues(alpha: 0.30),
+            AppColors.blue.withValues(alpha: 0.08),
+            Colors.transparent,
+          ],
+          stops: const [0, 0.55, 1],
+        ).createShader(Rect.fromCircle(center: c, radius: r * 1.35)),
+    );
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    for (var ring = 0; ring < 2; ring++) {
+      final radius = r * (1 + ring * 0.18);
+      final rect = Rect.fromCircle(center: c, radius: radius);
+      final dir = ring == 0 ? 1.0 : -1.0;
+      for (var i = 0; i < 3; i++) {
+        final start = t * 0.25 * dir + i * (math.pi * 2 / 3);
+        canvas.drawArc(
+          rect,
+          start,
+          1.25,
+          false,
+          arc..color = AppColors.teal.withValues(alpha: 0.45 - ring * 0.25),
+        );
+      }
+      final a = t * 0.5 * dir + ring * 2;
+      canvas.drawCircle(
+        c + Offset(math.cos(a), math.sin(a)) * radius,
+        4,
+        Paint()..color = ring == 0 ? AppColors.teal : AppColors.amber,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HaloPainter old) => old.t != t;
+}
 
 class _FadeIn extends StatelessWidget {
   final Widget child;
@@ -270,18 +597,20 @@ class _FadeIn extends StatelessWidget {
   }
 }
 
-/// Each glyph rises out of a mask, staggered.
+/// Each glyph rises out of a mask, staggered. Scales down to fit its width.
 class LetterReveal extends StatefulWidget {
   final String text;
   final TextStyle style;
   final Duration delay;
   final Gradient? gradient;
+  final Alignment alignment;
   const LetterReveal({
     super.key,
     required this.text,
     required this.style,
     this.delay = Duration.zero,
     this.gradient,
+    this.alignment = Alignment.centerLeft,
   });
 
   @override
@@ -322,7 +651,14 @@ class _LetterRevealState extends State<LetterReveal>
             for (var i = 0; i < chars.length; i++)
               ClipRect(
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: fs * 0.12, top: fs * 0.04),
+                  padding: EdgeInsets.only(
+                    bottom: fs * 0.12,
+                    top: fs * 0.04,
+                    // italic glyphs overhang to the right
+                    right: widget.style.fontStyle == FontStyle.italic
+                        ? fs * 0.07
+                        : 0,
+                  ),
                   child: Transform.translate(
                     offset: Offset(
                       0,
@@ -358,8 +694,8 @@ class _LetterRevealState extends State<LetterReveal>
     }
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Transform.translate(offset: Offset(0, -fs * 0.08), child: row),
+      alignment: widget.alignment,
+      child: row,
     );
   }
 }
@@ -385,9 +721,8 @@ class _StatusChipState extends State<_StatusChip>
     final ist = DateTime.now().toUtc().add(
       const Duration(hours: 5, minutes: 30),
     );
-    final hh = ist.hour.toString().padLeft(2, '0');
-    final mm = ist.minute.toString().padLeft(2, '0');
-    final next = '$hh:$mm';
+    final next =
+        '${ist.hour.toString().padLeft(2, '0')}:${ist.minute.toString().padLeft(2, '0')}';
     if (next != _time && mounted) setState(() => _time = next);
   }
 
@@ -522,7 +857,7 @@ class _RoleTickerState extends State<_RoleTicker> {
 
   @override
   Widget build(BuildContext context) {
-    final size = Responsive.pick(context, mobile: 15.5, desktop: 22.0);
+    final size = Responsive.pick(context, mobile: 15.5, desktop: 17.0);
     final text = _started ? Profile.roles[_role].substring(0, _chars) : '';
     final blink = (DateTime.now().millisecondsSinceEpoch ~/ 500).isEven;
     return SizedBox(
@@ -534,7 +869,7 @@ class _RoleTickerState extends State<_RoleTicker> {
             '>',
             style: AppText.mono(size, color: AppColors.teal, weight: 700),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Flexible(
             child: Text(
               text,
@@ -561,74 +896,6 @@ class _RoleTickerState extends State<_RoleTicker> {
   }
 }
 
-class _ScrollCue extends StatefulWidget {
-  const _ScrollCue();
-
-  @override
-  State<_ScrollCue> createState() => _ScrollCueState();
-}
-
-class _ScrollCueState extends State<_ScrollCue>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'SCROLL',
-            style: AppText.mono(10, color: AppColors.textFaint, spacing: 0.3),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: 1.5,
-            height: 40,
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) =>
-                  CustomPaint(painter: _CuePainter(_c.value)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CuePainter extends CustomPainter {
-  final double t;
-  _CuePainter(this.t);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.line);
-    final h = size.height * 0.45;
-    final y = (size.height + h) * t - h;
-    final r = Rect.fromLTWH(
-      0,
-      y.clamp(0, size.height),
-      size.width,
-      (y + h).clamp(0, size.height) - y.clamp(0, size.height),
-    );
-    canvas.drawRect(r, Paint()..color = AppColors.teal);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CuePainter old) => old.t != t;
-}
-
 class _SpotlightPainter extends CustomPainter {
   final Offset p;
   _SpotlightPainter(this.p);
@@ -653,266 +920,6 @@ class _SpotlightPainter extends CustomPainter {
   bool shouldRepaint(covariant _SpotlightPainter old) => old.p != p;
 }
 
-// ───────────────────────── portrait ─────────────────────────
-
-class HeroPortrait extends StatelessWidget {
-  final double width;
-  final Listenable frame;
-  final Offset Function() pointer;
-  final double Function() time;
-  const HeroPortrait({
-    super.key,
-    required this.width,
-    required this.frame,
-    required this.pointer,
-    required this.time,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final height = width * 1.2;
-    final pad = width * 0.16;
-    return _FadeIn(
-      delay: const Duration(milliseconds: 500),
-      child: SizedBox(
-        width: width + pad * 2,
-        height: height + pad * 2,
-        child: AnimatedBuilder(
-          animation: frame,
-          builder: (context, _) {
-            final p = pointer();
-            final t = time();
-            double bob(double phase, double amp) =>
-                math.sin(t * 1.3 + phase) * amp;
-            return Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                // glow
-                Container(
-                  width: width * 1.05,
-                  height: width * 1.05,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        AppColors.teal.withValues(alpha: 0.28),
-                        AppColors.blue.withValues(alpha: 0.10),
-                        Colors.transparent,
-                      ],
-                      stops: const [0, 0.5, 1],
-                    ),
-                  ),
-                ),
-                // orbit rings
-                Positioned.fill(
-                  child: CustomPaint(painter: _OrbitPainter(t, width)),
-                ),
-                // tilting arch
-                Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.0012)
-                    ..rotateX(-p.dy * 0.07)
-                    ..rotateY(p.dx * 0.10),
-                  child: _Arch(width: width, height: height, shift: p),
-                ),
-                // floating chips
-                Positioned(
-                  left: 0,
-                  top: pad + height * 0.18 + bob(0, 7),
-                  child: const _FloatChip(
-                    'Flutter',
-                    Icons.flutter_dash_rounded,
-                    AppColors.blue,
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  top: pad + height * 0.42 + bob(2, 8),
-                  child: const _FloatChip(
-                    'Offline-first',
-                    Icons.cloud_off_rounded,
-                    AppColors.teal,
-                  ),
-                ),
-                Positioned(
-                  left: pad * 0.4,
-                  bottom: pad + height * 0.1 + bob(4, 6),
-                  child: const _FloatChip(
-                    '3+ yrs',
-                    Icons.bolt_rounded,
-                    AppColors.amber,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _Arch extends StatelessWidget {
-  final double width;
-  final double height;
-  final Offset shift;
-  const _Arch({required this.width, required this.height, required this.shift});
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.only(
-      topLeft: Radius.circular(width / 2),
-      topRight: Radius.circular(width / 2),
-      bottomLeft: const Radius.circular(40),
-      bottomRight: const Radius.circular(40),
-    );
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: AppColors.lineStrong),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF123A44), Color(0xFF0C1626), Color(0xFF0A1020)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.teal.withValues(alpha: 0.18),
-            blurRadius: 80,
-            spreadRadius: -10,
-            offset: const Offset(0, 40),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Soft rings inside the arch
-            CustomPaint(painter: _ArchRingsPainter()),
-            // Portrait, nudged opposite to the cursor for depth.
-            Transform.translate(
-              offset: Offset(-shift.dx * 10, -shift.dy * 6),
-              child: Transform.scale(
-                scale: 1.05,
-                alignment: Alignment.bottomCenter,
-                child: Image.asset(
-                  'assets/images/portrait.png',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.bottomCenter,
-                  filterQuality: FilterQuality.high,
-                ),
-              ),
-            ),
-            // Bottom fade so the shirt melts into the card.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: height * 0.22,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x000A1020), Color(0xCC0A1020)],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ArchRingsPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height * 0.62);
-    for (var i = 1; i <= 4; i++) {
-      canvas.drawCircle(
-        c,
-        size.width * 0.22 * i,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = Colors.white.withValues(alpha: 0.05),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-class _OrbitPainter extends CustomPainter {
-  final double t;
-  final double w;
-  _OrbitPainter(this.t, this.w);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final rx = w * 0.66;
-    final ry = w * 0.80;
-
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(t * 0.12);
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = AppColors.teal.withValues(alpha: 0.35);
-    final rect = Rect.fromCenter(
-      center: Offset.zero,
-      width: rx * 2,
-      height: ry * 2,
-    );
-    const n = 48;
-    for (var i = 0; i < n; i++) {
-      canvas.drawArc(
-        rect,
-        i * (math.pi * 2 / n),
-        math.pi * 2 / n * 0.45,
-        false,
-        ring,
-      );
-    }
-    // orbiting dots
-    for (var k = 0; k < 3; k++) {
-      final a = t * 0.5 + k * (math.pi * 2 / 3);
-      final pt = Offset(math.cos(a) * rx, math.sin(a) * ry);
-      final col = [AppColors.teal, AppColors.blue, AppColors.amber][k];
-      canvas.drawCircle(pt, 14, Paint()..color = col.withValues(alpha: 0.18));
-      canvas.drawCircle(pt, 4.5, Paint()..color = col);
-    }
-    canvas.restore();
-
-    // counter-rotating thin ring
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(-t * 0.08);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: rx * 2.18, height: ry * 2.1),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.06),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _OrbitPainter old) => old.t != t;
-}
-
 class _FloatChip extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -925,7 +932,7 @@ class _FloatChip extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 9, 16, 9),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(100),
-        color: AppColors.surface.withValues(alpha: 0.92),
+        color: AppColors.surface.withValues(alpha: 0.88),
         border: Border.all(color: color.withValues(alpha: 0.4)),
         boxShadow: [
           BoxShadow(
@@ -959,6 +966,54 @@ class _FloatChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Round glass badge with a platform logo.
+class _LogoBubble extends StatelessWidget {
+  final String asset;
+  final String label;
+  final Color color;
+  const _LogoBubble(this.asset, this.label, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    final d = Responsive.pick(context, mobile: 52.0, desktop: 70.0);
+    return Semantics(
+      label: label,
+      child: IgnorePointer(
+        child: _FadeIn(
+          delay: const Duration(milliseconds: 900),
+          child: Container(
+            width: d,
+            height: d,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surface.withValues(alpha: 0.85),
+              border: Border.all(
+                color: color.withValues(alpha: 0.45),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.35),
+                  blurRadius: 32,
+                  spreadRadius: -8,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: SvgPicture.asset(
+              asset,
+              width: d * 0.48,
+              height: d * 0.48,
+              colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -24,7 +24,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/portrait.png
+    - assets/images/hero.png
     - assets/images/apps/
     - assets/images/certs/
     - assets/icons/

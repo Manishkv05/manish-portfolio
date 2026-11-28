@@ -45,51 +45,59 @@ class _NavBarState extends State<NavBar> {
     final g = Responsive.gutter(context);
     return Stack(
       children: [
-        Stack(
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.bg.withValues(alpha: 0.96),
-                        AppColors.bg.withValues(alpha: 0.0),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.bg.withValues(alpha: 0.96),
+                          AppColors.bg.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(g, 18, g, 22),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: kMaxContent),
+                    child: Row(
+                      children: [
+                        _Brand(onTap: widget.onHome),
+                        const Spacer(),
+                        if (desktop) ...[
+                          _Pill(
+                            active: widget.active,
+                            onSelect: widget.onSelect,
+                          ),
+                          const Spacer(),
+                          AppButton(
+                            label: "Let's talk",
+                            onTap: () => widget.onSelect(navItems.length - 1),
+                          ),
+                        ] else
+                          _MenuButton(
+                            open: _open,
+                            onTap: () => setState(() => _open = !_open),
+                          ),
                       ],
                     ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(g, 18, g, 22),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: kMaxContent),
-                  child: Row(
-                    children: [
-                      _Brand(onTap: widget.onHome),
-                      const Spacer(),
-                      if (desktop) ...[
-                        _Pill(active: widget.active, onSelect: widget.onSelect),
-                        const Spacer(),
-                        AppButton(
-                          label: "Let's talk",
-                          onTap: () => widget.onSelect(navItems.length - 1),
-                        ),
-                      ] else
-                        _MenuButton(
-                          open: _open,
-                          onTap: () => setState(() => _open = !_open),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (!desktop)
           _MobileMenu(
@@ -303,48 +311,75 @@ class _MobileMenu extends StatelessWidget {
         child: AnimatedOpacity(
           opacity: open ? 1 : 0,
           duration: const Duration(milliseconds: 250),
-          child: Container(
-            margin: EdgeInsets.fromLTRB(g, 8, g, g),
-            padding: const EdgeInsets.all(26),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(32),
-              color: AppColors.bgSoft.withValues(alpha: 0.98),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: ValueListenableBuilder<int>(
-              valueListenable: active,
-              builder: (context, a, _) => Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < navItems.length; i++)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onSelect(i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Row(
-                          children: [
-                            Text(
-                              '0${i + 1}',
-                              style: AppText.mono(12, color: AppColors.teal),
-                            ),
-                            const SizedBox(width: 18),
-                            Text(
-                              navItems[i].label,
-                              style: AppText.display(
-                                38,
-                                color: a == i ? AppColors.teal : AppColors.text,
-                                height: 1.05,
+          child: Stack(
+            children: [
+              // Tap anywhere outside the card to close.
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClose,
+                  child: ColoredBox(color: AppColors.bg.withValues(alpha: 0.6)),
+                ),
+              ),
+              // Compact card that hugs its items.
+              Align(
+                alignment: Alignment.topRight,
+                child: Container(
+                  width: 230,
+                  margin: EdgeInsets.fromLTRB(g, 6, g, 16),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    color: AppColors.bgSoft,
+                    border: Border.all(color: AppColors.lineStrong),
+                  ),
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: active,
+                    builder: (context, a, _) => SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < navItems.length; i++)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onSelect(i),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '0${i + 1}',
+                                      style: AppText.mono(
+                                        10.5,
+                                        color: AppColors.teal,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Text(
+                                      navItems[i].label,
+                                      style: AppText.body(
+                                        16,
+                                        color: a == i
+                                            ? AppColors.teal
+                                            : AppColors.text,
+                                        weight: 500,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

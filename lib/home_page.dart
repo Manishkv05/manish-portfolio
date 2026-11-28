@@ -98,10 +98,8 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
+          // Full-screen so the mobile menu has room to open.
+          Positioned.fill(
             child: NavBar(active: _active, onSelect: _goTo, onHome: _top),
           ),
           // Scroll progress hairline

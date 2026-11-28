@@ -12,9 +12,9 @@ class ContactSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = Responsive.pick(
       context,
-      mobile: 44.0,
-      tablet: 78.0,
-      desktop: 112.0,
+      mobile: 36.0,
+      tablet: 56.0,
+      desktop: 80.0,
     );
     final desktop = Responsive.width(context) >= 900;
 
@@ -68,14 +68,20 @@ class ContactSection extends StatelessWidget {
           const SizedBox(height: 26),
           Reveal(
             delay: const Duration(milliseconds: 80),
-            child: RichText(
-              text: TextSpan(
-                style: AppText.display(size, height: 0.98, spacing: -0.04),
-                children: [
-                  const TextSpan(text: 'Let\'s build\nsomething that\nworks '),
-                  accent('even offline.', size),
-                ],
-              ),
+            child: _Pitch(
+              question: 'Got an Idea?',
+              answer: "Let's Turn It Into an App.",
+              size: size,
+            ),
+          ),
+          SizedBox(height: size * 0.45),
+          Reveal(
+            delay: const Duration(milliseconds: 160),
+            child: _Pitch(
+              question: 'Got a Problem?',
+              answer: "Let's Engineer a Solution.",
+              size: size,
+              color: AppColors.blue,
             ),
           ),
           const SizedBox(height: 28),
@@ -84,7 +90,7 @@ class ContactSection extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Text(
-                'Got an app idea, a sync problem that keeps you up at night, or a team that needs a Flutter developer? Say hello.',
+                "Tell me what you have in mind and let's talk about how to build it. Say hello.",
                 style: AppText.body(18),
               ),
             ),
@@ -142,6 +148,33 @@ class ContactSection extends StatelessWidget {
             ),
           const SizedBox(height: 90),
           const _Footer(),
+        ],
+      ),
+    );
+  }
+}
+
+/// A bold question with its answer underneath in gradient-accent italic.
+class _Pitch extends StatelessWidget {
+  final String question;
+  final String answer;
+  final double size;
+  final Color color;
+  const _Pitch({
+    required this.question,
+    required this.answer,
+    required this.size,
+    this.color = AppColors.teal,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RichText(
+      text: TextSpan(
+        style: AppText.display(size, height: 1.08, spacing: -0.035),
+        children: [
+          TextSpan(text: '$question\n'),
+          accent(answer, size, color: color),
         ],
       ),
     );
